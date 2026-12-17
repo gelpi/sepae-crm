@@ -22,7 +22,7 @@ export default async (request) => {
     const missing = params.get("missing") || "";
     const deleted = params.get("deleted") === "1" && user.role === "admin";
     const sheets = getSheets();
-    const result = await sheets.spreadsheets.values.get({ spreadsheetId, range: "Respuestas de formulario 1!A2:P" });
+    const result = await sheets.spreadsheets.values.get({ spreadsheetId, range: "Respuestas de formulario 1!A2:S" });
     const salesResult = await sheets.spreadsheets.values.get({ spreadsheetId, range: "Ventas!A2:F" });
     const soldLeadIds = new Set((salesResult.data.values || []).map((row) => row[1]).filter(Boolean));
     const budgets = await readBudgets(sheets);
@@ -32,7 +32,7 @@ export default async (request) => {
     const filteredRows = visibleRows.filter(({ row }) => {
       const searchable = [row[2], row[3], row[4], row[7], row[12], row[13]].join(" ").toLowerCase();
       const typeMatches = !type || (type === "Sin clasificar" ? !row[8] || row[8] === "Sin clasificar" : row[8] === type);
-      const missingMatches = !missing || (missing === "phone" ? !row[3] : missing === "birthDate" ? !dateInputValue(row[11]) : missing === "locality" ? !row[10] : true);
+      const missingMatches = !missing || (missing === "assigned" ? row[17] && !row[18] : missing === "phone" ? !row[3] : missing === "birthDate" ? !dateInputValue(row[11]) : missing === "locality" ? !row[10] : true);
       return (!query || searchable.includes(query)) && (!origin || row[6] === origin) && typeMatches && (!member || row[5] === member) && (!locality || row[10] === locality) && missingMatches;
     });
     const contacts = filteredRows.slice().reverse().slice(0, 100).map(({ row, rowNumber }) => ({

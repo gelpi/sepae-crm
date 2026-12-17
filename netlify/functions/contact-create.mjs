@@ -2,6 +2,7 @@ import { currentUser, getSheets, LOCALITIES, reply, spreadsheetId } from "./_sha
 import { randomUUID } from "node:crypto";
 import { contactChannels } from "./_contact-validation.mjs";
 
+import {read,leads,reasons,queueCase} from "./_portfolio.mjs";
 const digits = (value) => String(value || "").replace(/\D/g, "");
 export default async (request) => {
   const user = currentUser(request);
@@ -19,9 +20,12 @@ export default async (request) => {
     if (body.locality && !LOCALITIES.includes(body.locality)) return reply(400, { error: "Elegí una localidad válida." });
     if (body.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(body.email).trim())) return reply(400, { error: "Ingresá un email válido." });
     if (body.nextContact && !/^\d{4}-\d{2}-\d{2}$/.test(String(body.nextContact))) return reply(400, { error: "Elegí una fecha válida para el próximo contacto." });
-    const sheets = getSheets(); const existing = await sheets.spreadsheets.values.get({ spreadsheetId, range: "Respuestas de formulario 1!C2:E" });
-    const duplicates = (existing.data.values || []).filter((row) => (phone && digits(row[1]) === phone) || (document && digits(row[2]) === document));
-    if (duplicates.length && !body.confirmDuplicate) return reply(409, { error: "Ya existe un contacto con ese teléfono o cédula.", duplicate: true });
+    const sheets = getSheets(); const existing = await read(sheets, leads+"!A2:P");
+    const duplicates = existing.filter(row => !row[9] && reasons(row,[null,null,name,phone,document]).length);
+    if (duplicates.length) {
+      await queueCase(sheets,seller,{...body,name,phone,document,address});
+      return reply(409,{duplicate:true,error:`Coincidencia con un contacto de ${duplicates[0][1] || "la cartera sin asignar"} (${reasons(duplicates[0],[null,null,name,phone,document]).join(", ")}). Tu propuesta quedó en revisión.`});
+    }
     await sheets.spreadsheets.values.append({ spreadsheetId, range: "Respuestas de formulario 1!A:P", valueInputOption: "USER_ENTERED", insertDataOption: "INSERT_ROWS", requestBody: { values: [[new Date().toISOString(), seller, name, phone, document, body.member || "", body.origin || "", body.comment || "", body.type === "Sin clasificar" ? "" : body.type || "", "", body.locality || "", body.birthDate || "", address, String(body.email || "").trim(), body.nextContact || "", randomUUID()]] } });
     return reply(201, { ok: true });
   } catch (error) { console.error("Contact create error", error); return reply(500, { error: "No se pudo guardar el contacto." }); }

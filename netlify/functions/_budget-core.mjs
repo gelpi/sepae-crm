@@ -38,5 +38,5 @@ export function publicBudget(budget) {
   return { id: budget.id, status: budget.status, issuedAt: budget.issuedAt, validUntil: budget.validUntil, customer: { name: budget.customer.name, locality: budget.customer.locality }, options: budget.options, selectedOption: budget.selectedOption, saleDate: budget.saleDate };
 }
 export function budgetSale(budget) {
-  return { id: `presupuesto:${budget.id}`, leadId: budget.leadId, nombre: budget.customer.name, vendedora: budget.seller, fecha: budget.saleDate, nota: `Presupuesto ${budget.id} · ${budget.options.find(o => o.id === budget.selectedOption)?.hours} horas${budget.options.find(o => o.id === budget.selectedOption)?.convalescence ? " + Convalecencia" : ""}`, budgetId: budget.id };
+  return { id: `presupuesto:${budget.id}`, leadId: budget.leadId, nombre: budget.customer.name, vendedora: budget.saleSeller || budget.seller, fecha: budget.saleDate, nota: `Presupuesto ${budget.id} · ${budget.options.find(o => o.id === budget.selectedOption)?.hours} horas${budget.options.find(o => o.id === budget.selectedOption)?.convalescence ? " + Convalecencia" : ""}`, budgetId: budget.id };
 }

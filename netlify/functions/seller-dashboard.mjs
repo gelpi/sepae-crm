@@ -19,7 +19,7 @@ export default async (request) => {
   if (!user) return reply(401, { error:"Sesión no válida." });
   try {
     const sheets = getSheets();
-    const result = await sheets.spreadsheets.values.get({ spreadsheetId, range:"Respuestas de formulario 1!A2:O" });
+    const result = await sheets.spreadsheets.values.get({ spreadsheetId, range:"Respuestas de formulario 1!A2:S" });
     const allRows = (result.data.values || []).map((row, index) => ({ row, id:index + 2 }));
     const visible = allRows.filter(({ row }) => !row[9] && (user.role === "admin" || String(row[1]).trim().toLowerCase() === String(user.seller).trim().toLowerCase()));
     const today = todayKey();
@@ -45,6 +45,7 @@ export default async (request) => {
       totals:{ total:visible.length, hot:classified("caliente"), warm:classified("tibio"), cold:classified("frío") + classified("frio"), unclassified, noPhone, noBirthDate, noLocality },
       localities:rank(visible.map(({ row }) => row), 10, "Sin localidad").slice(0, 7),
       actions:{ overdue, today:dueToday, upcoming },
+      assigned:visible.filter(({row})=>row[17]).length, pendingAssigned:visible.filter(({row})=>row[17]&&!row[18]).length,
       birthdays:birthdayItems
     });
   } catch (error) { console.error("Seller dashboard error", error); return reply(500, { error:"No se pudo cargar el dashboard." }); }

@@ -15,6 +15,29 @@ const { default: createContact } = await import("../netlify/functions/contact-cr
 const { default: updateContact } = await import("../netlify/functions/contact-update.mjs");
 const { quoteOptions, validDay } = await import("../netlify/functions/_budget-core.mjs");
 
+const {default:portfolio}=await import("../netlify/functions/portfolio.mjs");
+test("reparto, crédito original, revisiones y fusión con permisos por cartera",async()=>{
+  const db=memorySheets();google.sheets=()=>db;
+  db.tables.set("Usuarios",[[],["","","","vendedor","TRUE","","Bea"]]);
+  const campaign=await call(portfolio,"admin");
+  const key=campaign.data.contacts[0].key;
+  const assign={action:"assign",keys:[key],to:["Bea"]};
+  assert.equal((await call(portfolio,"Ana",assign)).status,403);
+  assert.equal((await call(portfolio,"admin",assign)).status,200);
+  const table=db.tables.get("Respuestas de formulario 1");
+  assert.equal(table[1][1],"Bea");assert.equal(table[1][16],"Ana");assert.ok(table[1][17]);assert.equal(table[1][18],"");
+  const proposal={name:"Cliente Prueba",phone:"099123456",comment:"Llamar mañana"};
+  assert.equal((await call(createContact,"Ana",proposal)).status,409);
+  const review=(await call(portfolio,"admin")).data.cases[0];
+  assert.equal((await call(portfolio,"admin",{action:"resolve",decision:"discard",id:review.id})).status,200);
+  assert.equal(table.length,2);
+  table.push([...table[1]]);table[2][15]="duplicate";table[2][7]="otra gestión";table[2][1]="Ana";
+  const list=(await call(portfolio,"admin")).data;
+  assert.equal(list.pairs.length,1);assert.equal((await call(portfolio,"Ana")).data.pairs.length,0);
+  const [keep,drop]=list.pairs[0];
+  assert.equal((await call(portfolio,"admin",{action:"merge",keep,drop,next:table[1][14],owner:"Bea"})).status,200);
+  assert.ok(table[1][9]);assert.match(table[2][7],/Comentario privado/);assert.match(table[2][7],/otra gestión/);
+});
 function memorySheets() {
   const tables = new Map([
     ["Respuestas de formulario 1", [["Fecha","Vendedora"], ["2026-11-10", "Ana", "Cliente Prueba", "099123456", "12345678", "No", "Web", "Comentario privado", "Tibio", "", "Vergara", "1990-02-03", "Dirección privada", "privado@example.com", "2026-12-01", "lead-1"]]],
@@ -27,6 +50,7 @@ function memorySheets() {
   const spreadsheets={
     get:async()=>({data:{sheets:[...ids].map(([title,sheetId])=>({properties:{title,sheetId}}))}}),
     values:{
+      batchUpdate:async({requestBody})=>{for(const item of requestBody.data)await spreadsheets.values.update({range:item.range,requestBody:item});},
       get:async({range:r})=>{const x=range(r);return {data:{values:tables.get(x.name).slice(x.row,x.end).map(row=>row.slice(x.c,x.ec))}};},
       append:async({range:r,requestBody})=>{const name=r.split("!")[0];tables.get(name).push(...structuredClone(requestBody.values));return {data:{}};},
       update:async({range:r,requestBody})=>{const x=range(r),table=tables.get(x.name);requestBody.values.forEach((v,i)=>{table[x.row+i]||=[];v.forEach((cell,j)=>table[x.row+i][x.c+j]=cell);});return {data:{}};}

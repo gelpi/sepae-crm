@@ -41,7 +41,7 @@
 .budget-public { max-width:1000px; padding:24px; }.budget-public>.primary { margin-top:20px; }
 .budget-contact-link { grid-column:1/-1; }
 @media (max-width:600px) {
-  .sidebar nav { grid-template-columns:repeat(7,minmax(0,1fr)); }
+  .sidebar nav { grid-template-columns:repeat(8,minmax(0,1fr)); }
   .budget-form-grid,.budget-list-filters { grid-template-columns:1fr; }
   .budget-document { padding:18px; }.budget-doc-heading img { width:95px; }
   .budget-option-grid { grid-template-columns:1fr; }.budget-composer { padding:16px; }
