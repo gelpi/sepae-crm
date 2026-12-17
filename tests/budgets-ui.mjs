@@ -35,6 +35,10 @@ try {
   await page.goto("http://127.0.0.1:5179");
   await page.getByRole("heading",{name:"Tu día comercial"}).waitFor();
   await page.getByRole("button",{name:"Reprogramar"}).waitFor();
+  await page.getByRole("button",{name:"Cliente Prueba",exact:true}).click();
+  await page.getByRole("heading",{name:"Ficha de contacto"}).waitFor();
+  await page.locator(".modal-close").click();
+  await page.getByRole("heading",{name:"Tu día comercial"}).waitFor();
   assert.equal(await page.locator("nav button").count(),8);
   for(const button of await page.locator("nav button").all()){const b=await button.boundingBox();assert.ok(b&&b.x>=0&&b.x+b.width<=391,"menú dentro del ancho móvil");}
   await page.locator("nav button").nth(1).click();

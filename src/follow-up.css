@@ -1,4 +1,6 @@
 .follow-up-modal { z-index: 30; }
+.agenda-item .agenda-contact-link { padding: 4px 0; border: 0; background: transparent; color: #24469e; font-size: 13px; font-weight: 700; text-align: left; text-decoration: underline; cursor: pointer; }
+.agenda-item .agenda-contact-link:disabled { opacity: .6; cursor: wait; }
 .agenda-item.agenda-actionable { display: block; }
 .agenda-actionable .agenda-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
 .agenda-actionable .agenda-actions button { min-height: 36px; padding: 7px 10px; }

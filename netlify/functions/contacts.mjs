@@ -15,6 +15,7 @@ export default async (request) => {
   try {
     const params = new URL(request.url).searchParams;
     const query = (params.get("q") || "").trim().toLowerCase();
+    const contactId = params.get("id");
     const origin = params.get("origin") || "";
     const type = params.get("type") || "";
     const member = params.get("member") || "";
@@ -29,7 +30,8 @@ export default async (request) => {
     budgets.entries.filter(({budget}) => budget.status === "Aprobado").forEach(({budget}) => soldLeadIds.add(budget.leadId));
     const allRows = (result.data.values ?? []).map((row, index) => ({ row, rowNumber: index + 2 }));
     const visibleRows = allRows.filter(({ row }) => (user.role === "admin" || String(row[1]).trim().toLowerCase() === String(user.seller).trim().toLowerCase()) && (deleted ? Boolean(row[9]) : !row[9]));
-    const filteredRows = visibleRows.filter(({ row }) => {
+    const filteredRows = visibleRows.filter(({ row, rowNumber }) => {
+      if (contactId && rowNumber !== Number(contactId)) return false;
       const searchable = [row[2], row[3], row[4], row[7], row[12], row[13]].join(" ").toLowerCase();
       const typeMatches = !type || (type === "Sin clasificar" ? !row[8] || row[8] === "Sin clasificar" : row[8] === type);
       const missingMatches = !missing || (missing === "assigned" ? row[17] && !row[18] : missing === "phone" ? !row[3] : missing === "birthDate" ? !dateInputValue(row[11]) : missing === "locality" ? !row[10] : true);
